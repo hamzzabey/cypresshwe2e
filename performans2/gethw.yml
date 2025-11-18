@@ -1,0 +1,43 @@
+config:
+  target: "https://jsonplaceholder.typicode.com"
+  phases:
+    - duration: 30
+      arrivalRate: 5
+      name: "JSONPlaceholder Load Test"
+
+  payload:
+    - path: "users.csv"
+      fields:
+        - "name"
+        - "email"
+      order: sequence
+
+  ensure:
+    - "http.response_time.p95 < 500"
+    - "http.codes.200 >= 1"
+    - "vusers.completed > 1"
+
+scenarios:
+  - name: JSONPlaceholder Scenario
+    flow:
+
+      
+      - get:
+          url: "/users/1"
+          capture:
+            - json: "$.name"
+              as: "username"
+              optional: true
+
+      
+      - post:
+          url: "/users"
+          json:
+            name: "{{ name }}"
+            email: "{{ email }}"
+            ref_name: "{{ username }}"
+          headers:
+            Content-Type: "application/json"
+
+      
+      - log: "Kullanici oluşturuldu → {{ name }} | Email: {{ email }} | Referans kişi: {{ username }}"
